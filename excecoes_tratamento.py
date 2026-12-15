@@ -41,7 +41,7 @@ locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')  # Linux/Mac
 # 1. CONFIGURAÇÃO: basta mexer aqui                                          #
 # --------------------------------------------------------------------------- #
 
-LOGIN_AFINVEST = ("livia.jacob@afinvest.com.br", "Afinvest@2025")
+LOGIN_AFINVEST = ("livia.jacob@afinvest.com.br", "AFinvest@2026")
 LOGIN_XP = ("bruno.veloso@afinvest.com.br", "Afs@2023")
 
 # Cada ativo precisa:
@@ -60,13 +60,13 @@ ASSETS: list[dict] = [
     #     label="BRFS31", rate_src="scrape",
     #     url="https://afinvest.com.br/interno/relatorios/detalhes-de-ativos?id=6410&codativo=BRFS31"),
 
-    dict(code_xp="IPIPA5", tab="DEB",
-         label="IPIPA5", rate_src="scrape",
-         url="https://afinvest.com.br/interno/relatorios/detalhes-de-ativos?id=11372&codativo=IPIPA5"),
+    #dict(code_xp="IPIPA5", tab="DEB",
+    #     label="IPIPA5", rate_src="scrape",
+    #     url="https://afinvest.investinghub.com.br/detalhes-de-ativos?asset_id=42441&active_key=geral&geral_product_type_id=1"),
 
     dict(code_xp="TBCR18", tab="DEB",
          label="TBCR18", rate_src="scrape",
-         url="https://afinvest.com.br/interno/relatorios/detalhes-de-ativos?id=3417&codativo=TBCR18"),
+         url="https://afinvest.investinghub.com.br/detalhes-de-ativos?asset_id=6219&active_key=geral&geral_product_type_id=1"),
 
     #dict(code_xp="ITPE13", tab="DEB",
     #     label="ITPE13", rate_src="scrape",
@@ -118,12 +118,12 @@ ASSETS: list[dict] = [
 #         url="https://afinvest.com.br/interno/relatorios/detalhes-de-ativos?id=9081&codativo=CRI%20Vic%20Engenharia%201%C2%AA%20Emiss%C3%A3o"),
 
     dict(code_xp="21I0605705", tab="CRI",
-         label="CRI Bem Brasil", rate_src="scrape",
-         url="https://afinvest.com.br/interno/relatorios/detalhes-de-ativos?id=2795&codativo=CRI%20Bem%20Brasil"),
+         label="CRI BEM BRASIL - SET/2029 (21I0605705)", rate_src="scrape",
+         url="https://afinvest.investinghub.com.br/detalhes-de-ativos?asset_id=38&active_key=geral&geral_product_type_id=1"),
 
     dict(code_xp="CRA021000SA", tab="CRA",
-         label="CRA Ferroeste 2ª Série", rate_src="scrape",
-         url="https://afinvest.com.br/interno/relatorios/detalhes-de-ativos?id=1459&codativo=CRA%20Ferroeste%202%C2%AA%20S%C3%A9rie"),
+         label="CRA AÇO VERDE - ABR/2031 (CRA021000SA)", rate_src="scrape",
+         url="https://afinvest.investinghub.com.br/detalhes-de-ativos?asset_id=1968&active_key=geral&geral_product_type_id=1"),
 ]
 
 # Arquivos de entrada/saída
@@ -147,46 +147,56 @@ def wait_click(wd, locator, t=15):
 
 def scrape_rate(driver: WebDriver, url: str, max_try: int = 10) -> float:
     """
-    Faz scrape da taxa na página interna da AFinvest.
+    Captura a taxa MTM no novo site da AFinvest.
 
-    • Se a taxa aparecer como “--”, recarrega a página e tenta novamente
-      (intervalo fixo de 5 s entre tentativas).
-    • Levanta ValueError depois de `max_try` falhas consecutivas.
-
-    Parameters
-    ----------
-    driver   : uc.Chrome
-    url      : str
-    max_try  : int  | número máximo de tentativas antes de abortar
-
-    Returns
-    -------
-    float  | taxa anual em formato decimal (ex.: 8.55 → 8.55)
+    Ordem de prioridade:
+    1. ANBIMA
+    2. BTG
+    3. XP
     """
+
+    fontes = [
+        ("ANBIMA", "taxa_mtm_anbima"),
+        ("BTG", "taxa_mtm_btg"),
+        ("XP", "taxa_mtm_xp"),
+    ]
+
     for attempt in range(1, max_try + 1):
-        if attempt < 2:
-            driver.get(url)
-            # espera o carregamento inicial (mantive sua folga extra)
-            time.sleep(5)
-        else:
-            driver.get(url)
-            time.sleep(5)
-        WebDriverWait(driver, 20).until(
-            EC.presence_of_element_located((By.ID, "tx_mtm_details"))
+        driver.get(url)
+        time.sleep(5)
+
+        for fonte, elemento_id in fontes:
+            elementos = driver.find_elements(By.ID, elemento_id)
+
+            if not elementos:
+                continue
+
+            rate_txt = elementos[0].text.strip()
+
+            if rate_txt in ("", "--", "-", "N/A"):
+                continue
+
+            try:
+                taxa = float(
+                    rate_txt.replace("%", "").replace(",", ".")
+                )
+            except ValueError:
+                continue
+
+            print(f"Taxa {fonte} encontrada: {taxa}%")
+            return taxa
+
+        print(
+            f"[tentativa {attempt}/{max_try}] "
+            "Nenhuma taxa MTM válida encontrada."
         )
 
-        rate_txt = driver.find_element(By.ID, "tx_mtm_details").text.strip()
-
-        if rate_txt != "--":                                    # ✓ deu certo
-            return float(rate_txt.replace("%", "").replace(",", "."))
-
-        # Caso ainda seja “--”, aguarda 5 s e tenta de novo
-        print(
-            f"[tentativa {attempt}/{max_try}] taxa ainda '--', recarregando…")
         time.sleep(5)
 
     raise ValueError(
-        f"Não foi possível capturar a taxa em '{url}' após {max_try} tentativas.")
+        f"Não foi possível capturar a taxa em '{url}' "
+        f"após {max_try} tentativas."
+    )
 
 
 def xp_select_tab(driver: WebDriver, tab: str):
@@ -250,11 +260,12 @@ driver = start_driver()
 
 def login_afinvest():
     user, pwd = LOGIN_AFINVEST
-    driver.get("https://afinvest.com.br/login/interno")
-    WebDriverWait(driver, 10).until(
-        EC.presence_of_element_located((By.ID, "atributo"))).send_keys(user)
-    driver.find_element(By.ID, "passwordLogin").send_keys(pwd)
-    driver.find_element(By.ID, "loginInterno").click()
+    driver.get("https://afinvest.investinghub.com.br/auth/login?redirect=%2F")
+    wait = WebDriverWait(driver, 20)
+    wait.until(EC.visibility_of_element_located((By.NAME, "email"))).send_keys(user)
+    wait.until(EC.visibility_of_element_located((By.NAME, "password"))).send_keys(pwd)
+    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, "button[type='submit']"))).click()
+    wait.until_not(EC.url_contains("/auth/login"))
 
 
 def login_xp():

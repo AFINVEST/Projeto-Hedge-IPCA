@@ -11,7 +11,7 @@ import time
 from selenium.webdriver.common.action_chains import ActionChains
 from pathlib import Path
 
-ARQUIVO_EXCEL = "Dados/debentures-precos-07-05-2026-20-02-31.xlsx"
+ARQUIVO_EXCEL = "Dados/debentures-precos-14-12-2026-19-39-17.xlsx"
 
 df = pd.read_excel(ARQUIVO_EXCEL)
 
@@ -37,8 +37,10 @@ ativos = (
 
 Cra = ["CRA Ferroeste 2ª Série", "CRI Bem Brasil"]
 
-df_posicao = pd.read_excel(
-    'Dados/Relatório de Posição 2026-11-12.xlsx', sheet_name='Worksheet'
+df_posicao = pd.read_csv(
+    'Dados/posicao_de_ativos_2026-12-09_2026-12-09.csv',
+    sep=';',
+    encoding='utf-8-sig'
 )
 
 df_posicao = df_posicao[df_posicao['Ativo'].isin(ativos)]

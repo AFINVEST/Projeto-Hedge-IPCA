@@ -11,7 +11,7 @@ import time
 from selenium.webdriver.common.action_chains import ActionChains
 
 
-ARQUIVO_EXCEL = "Dados/debentures-precos-07-05-2026-20-02-31.xlsx"
+ARQUIVO_EXCEL = "Dados/debentures-precos-14-12-2026-19-39-17.xlsx"
 
 df = pd.read_excel(ARQUIVO_EXCEL)
 
