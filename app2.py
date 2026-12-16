@@ -511,11 +511,23 @@ def process_df() -> pd.DataFrame:
 
 
 def process_div01() -> pd.DataFrame:
-    df_div1 = pd.read_excel("Dados/AF_Trading.xlsm",
-                            sheet_name="Base IPCA", skiprows=16)
-    df_div1 = df_div1.iloc[:, :13].dropna()[["DAP", "DV01"]]
-    df_div1["DAP"] = df_div1["DAP"].apply(
-        lambda x: x[:3] + x[-2:] if isinstance(x, str) and len(x) >= 5 else x)
+    df_div1 = pd.read_excel(
+        "Dados/DIV01_Derivativos.xlsx",
+        sheet_name="PnL",
+        usecols="A,K",
+        skiprows=16,
+        nrows=11,
+        header=None,
+        names=["DAP", "DV01"],
+        engine="openpyxl"
+    )
+
+    # Mantém o DAPMAI27 e desconsidera o DAPJAN27
+    df_div1 = df_div1[df_div1["DAP"] != "F27"].copy()
+
+    # Padroniza os identificadores dos contratos
+    df_div1["DAP"] = "DAP" + df_div1["DAP"].str[-2:]
+
     return df_div1
 
 
@@ -532,7 +544,7 @@ def obter_lista_outros_original() -> List[str]:
 
 def obter_dap_dict_original() -> Dict[int, str]:
     return {
-        2025: "DAP26", 2026: "DAP26", 2027: "DAP27", 2028: "DAP28", 2029: "DAP29",
+        2027: "DAP27", 2028: "DAP28", 2029: "DAP29",
         2030: "DAP30", 2031: "DAP30", 2032: "DAP32", 2033: "DAP33", 2034: "DAP33",
         2035: "DAP35", 2036: "DAP35", 2037: "DAP35", 2038: "DAP40", 2039: "DAP40",
         2040: "DAP40", 2041: "DAP40", 2042: "DAP40", 2043: "DAP40", 2044: "DAP40", 2045: "DAP40", 2046: "DAP40", 2047: "DAP40", 2048: "DAP40", 2049: "DAP40", 2050: "DAP40", 2051: "DAP40", 2052: "DAP40", 2053: "DAP40", 2054: "DAP40", 2055: "DAP40", 2056: "DAP40", 2057: "DAP40", 2058: "DAP40", 2059: "DAP40", 2060: "DAP40"
@@ -544,8 +556,8 @@ def obter_dap_dict_original() -> Dict[int, str]:
 ###############################################################################
 
 _B_MAP = {   # = mesmo critério que você usa p/ DAPs
-    2025: 'B25', 2026: 'B26', 2027: 'B27', 2028: 'B28', 2029: 'B29',
-    2030: 'B30', 2031: 'B30', 2032: 'B32', 2033: 'B32', 2034: 'B35',
+    2027: 'B27', 2028: 'B28', 2029: 'B29',
+    2030: 'B30', 2031: 'B30', 2032: 'B32', 2033: 'B33', 2034: 'B33',
     2035: 'B35', 2036: 'B35', 2037: 'B35', 2038: 'B40', 2039: 'B40',
     2040: 'B40', 2041: 'B40', 2042: 'B40', 2043: 'B40', 2044: 'B40',
 }
