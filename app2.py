@@ -35,7 +35,7 @@ def load_carteira_hoje() -> pd.DataFrame:
     """Lê o Relatório de Posição do novo sistema da AF."""
 
     df = pd.read_csv(
-        'Dados/posicao_de_ativos_2026-12-09_2026-12-09.csv',
+        'Dados/posicao_de_ativos_2026-12-15_2026-12-15.csv',
         sep=';',
         encoding='utf-8-sig',
         decimal=',',

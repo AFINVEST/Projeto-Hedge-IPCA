@@ -38,7 +38,7 @@ ativos = (
 Cra = ["CRA Ferroeste 2ª Série", "CRI Bem Brasil"]
 
 df_posicao = pd.read_csv(
-    'Dados/posicao_de_ativos_2026-12-09_2026-12-09.csv',
+    'Dados/posicao_de_ativos_2026-12-15_2026-12-15.csv',
     sep=';',
     encoding='utf-8-sig'
 )
